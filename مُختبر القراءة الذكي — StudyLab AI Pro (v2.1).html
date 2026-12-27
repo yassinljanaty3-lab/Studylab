@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="StudyLab Pro" />
+  <title>مُختبر القراءة الذكي — StudyLab AI Pro (v2.1)</title>
+
+  <!-- الخط العربي Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- مكتبات المعالجة والتصدير المستقرة -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.1/marked.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.9/purify.min.js" defer></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    /* تنسيق Markdown الأكاديمي */
+    .md-prose { line-height: 1.9; font-size: 0.94rem; word-wrap: break-word; }
+    .md-prose h1 { font-size: 1.35rem; font-weight: 800; margin: 1.1rem 0 0.6rem; color: #0f766e; }
+    .dark .md-prose h1 { color: #2dd4bf; }
+    .md-prose h2 { font-size: 1.12rem; font-weight: 700; margin: 1rem 0 0.5rem; color: #115e59; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.3rem; }
+    .dark .md-prose h2 { color: #5eead4; border-bottom-color: #334155; }
+    .md-prose h3 { font-size: 1rem; font-weight: 700; margin: 0.8rem 0 0.35rem; }
+    .md-prose p { margin-bottom: 0.65rem; }
+    .md-prose ul, .md-prose ol { padding-right: 1.35rem; margin-bottom: 0.75rem; }
+    .md-prose ul { list-style-type: disc; }
+    .md-prose ol { list-style-type: decimal; }
+    .md-prose li { margin-bottom: 0.3rem; }
+    .md-prose blockquote {
+      border-right: 4px solid #0d9488;
+      padding: 0.55rem 0.9rem;
+      margin: 0.75rem 0;
+      background: rgba(13, 148, 136, 0.08);
+      border-radius: 0.5rem;
+    }
+    .md-prose code {
+      background: rgba(148, 163, 184, 0.22);
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.3rem;
+      font-size: 0.84em;
+      direction: ltr;
+      display: inline-block;
+    }
+    .md-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 0.85rem 0;
+      border-radius: 0.75rem;
+      border: 1px solid #e2e8f0;
+    }
+    .dark .md-table-wrap { border-color: #334155; }
+    .md-prose table { width: 100%; border-collapse: collapse; min-width: 500px; font-size: 0.86rem; }
+    .md-prose th {
+      background: #0f766e;
+      color: #ffffff;
+      font-weight: 700;
+      padding: 0.6rem 0.75rem;
+      text-align: right;
+    }
+    .md-prose td {
+      padding: 0.55rem 0.75rem;
+      border-top: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    .dark .md-prose td { border-top-color: #334155; }
+    .md-prose tr:nth-child(even) td { background: rgba(241, 245, 249, 0.65); }
+    .dark .md-prose tr:nth-child(even) td { background: rgba(30, 41, 59, 0.5); }
+
+    .tab-view { display: none; animation: fadeSlide 0.18s ease-out; }
+    .tab-view.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 pb-24 lg:pb-8">
+
+  <!-- الهيدر العلوي -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-emerald-700 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-extrabold leading-tight truncate">مُختبر القراءة الذكي <span class="text-brand-600 dark:text-brand-400">Pro</span></h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">StudyLab AI v2.1 • قراءة بصرية + مقارنة أكاديمية</p>
+        </div>
+      </div>
+
+      <!-- شريط تنقل سطح المكتب -->
+      <nav class="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+        <button type="button" data-nav="library" class="desktop-nav px-3.5 py-1.5 rounded-lg text-xs font-bold transition">المكتبة</button>
+        <button type="button" data-nav="studio" class="desktop-nav px-3.5 py-1.5 rounded-lg text-xs font-bold transition">التحليل والمقارنة</button>
+        <button type="button" data-nav="archive" class="desktop-nav px-3.5 py-1.5 rounded-lg text-xs font-bold transition">الأرشيف أوفلاين</button>
+        <button type="button" data-nav="settings" class="desktop-nav px-3.5 py-1.5 rounded-lg text-xs font-bold transition">الإعدادات والتشخيص</button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- حالة الشبكة الحية -->
+        <span id="networkPill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+          <span id="networkDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="networkText">متصل</span>
+        </span>
+        <!-- تبديل الثيم -->
+        <button id="themeBtn" type="button" aria-label="تبديل المظهر"
+          class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition">
+          <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="max-w-6xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- =================================================================== -->
+    <!-- التبويب 1: المكتبة (Library) -->
+    <!-- =================================================================== -->
+    <section id="view-library" class="tab-view active space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold">مكتبة المستندات والكتب</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">تُحفظ محلياً في IndexedDB • يدعم PDF, DOCX, PPTX, TXT, MD</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnLoadSamples" type="button"
+              class="px-3.5 py-2 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 text-xs font-bold hover:bg-brand-100 dark:hover:bg-brand-900/50 transition">
+              تحميل 3 مقدمات أكاديمية للتجربة
+            </button>
+            <button id="btnLoadScannedSample" type="button"
+              class="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-900/50 transition">
+              📷 تجربة ملف PDF مصور (محاكاة OCR)
+            </button>
+            <button id="btnOpenPasteModal" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition">
+              + لصق نص مباشر
+            </button>
+          </div>
+        </div>
+
+        <!-- خيار نطاق صفحات PDF -->
+        <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
+          <span class="font-bold text-slate-700 dark:text-slate-200">نطاق استخراج PDF:</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="pdfScope" value="all" checked class="accent-brand-600" />
+            <span>كل الصفحات</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="pdfScope" value="intro" class="accent-brand-600" />
+            <span>المقدمة فقط (أول</span>
+            <input id="pdfIntroPages" type="number" min="1" max="50" value="5" class="w-14 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-center font-bold" />
+            <span>صفحات)</span>
+          </label>
+        </div>
+
+        <!-- منطقة رفع الملفات -->
+        <label for="fileUploadInput"
+          class="flex flex-col items-center justify-center gap-2 p-6 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl cursor-pointer hover:border-brand-500 hover:bg-brand-50/40 dark:hover:bg-brand-900/10 transition text-center">
+          <div class="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+          </div>
+          <p class="text-sm font-bold">اضغط لرفع ملفاتك (يمكن تحديد عدة ملفات معاً)</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">PDF (نصي أو مصور بالسكانير) • صور الصفحات (JPG/PNG/WEBP) • Word • PowerPoint • TXT</p>
+          <input id="fileUploadInput" type="file" multiple accept=".pdf,.docx,.pptx,.txt,.md,.jpg,.jpeg,.png,.webp" class="hidden" />
+        </label>
+
+        <!-- شريط تقدم القراءة و OCR -->
+        <div id="parseProgressWrap" class="hidden space-y-2 p-3 rounded-xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800">
+          <div class="flex items-center justify-between gap-2 text-xs font-bold text-brand-800 dark:text-brand-300">
+            <span id="parseProgressLabel" class="truncate">جاري المعالجة...</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="parseProgressPct" class="font-mono">0%</span>
+              <button id="btnCancelOCR" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition">إلغاء</button>
+            </div>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="parseProgressBar" class="h-full bg-brand-600 transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- شريط ملخص الاختيار -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs shadow-sm">
+        <div class="flex flex-wrap items-center gap-3">
+          <span>المختار: <strong id="libSelectedCount" class="text-brand-700 dark:text-brand-400">0</strong></span>
+          <span class="text-slate-300 dark:text-slate-700">|</span>
+          <span>التوكينات التقديرية: <strong id="libSelectedTokens" class="text-brand-700 dark:text-brand-400">0</strong></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnSelectAllDocs" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold hover:bg-slate-200 transition">تحديد الكل</button>
+          <button type="button" onclick="UI.switchTab('studio')" class="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold transition">
+            الانتقال للتحليل ←
+          </button>
+        </div>
+      </div>
+
+      <!-- قائمة المستندات -->
+      <div id="libraryDocsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- التبويب 2: التحليل والمقارنة (Studio) -->
+    <!-- =================================================================== -->
+    <section id="view-studio" class="tab-view space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <!-- عداد ميزانية السياق (Context Budget) -->
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold">ميزانية السياق (Context Budget): <strong id="ctxDocCount" class="text-brand-700 dark:text-brand-400">0</strong> مستند</span>
+            <span id="ctxTokenLabel" class="font-mono font-bold text-slate-600 dark:text-slate-300">0 / 128,000 توكن</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div id="ctxBudgetBar" class="h-full bg-brand-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-slate-600 dark:text-slate-300">
+              <input id="smartIntroOnlyToggle" type="checkbox" class="w-4 h-4 accent-brand-600" />
+              وضع "المقدمات فقط" (يرسل أول 1200 كلمة من كل مستند لتوفير التوكينات)
+            </label>
+            <span id="ctxWarningBadge" class="hidden text-amber-600 dark:text-amber-400 font-bold">تحذير: السياق كبير جداً!</span>
+          </div>
+        </div>
+
+        <!-- اختيار الوضع: نموذج واحد أم ساحة مقارنة نموذجين -->
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+          <button type="button" id="modeSingleBtn" onclick="UI.setStudioMode('single')" class="py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow-sm text-brand-700 dark:text-brand-300 transition">
+            نموذج واحد
+          </button>
+          <button type="button" id="modeArenaBtn" onclick="UI.setStudioMode('arena')" class="py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 transition">
+            ساحة المقارنة (نموذجان معاً)
+          </button>
+        </div>
+
+        <!-- إعدادات النموذج الأول (والثاني في وضع Arena) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/30 space-y-2">
+            <label class="block text-xs font-extrabold text-brand-700 dark:text-brand-400">النموذج الأساسي (A)</label>
+            <select id="studioProviderA" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+              <option value="demo">وضع المعاينة التجريبية (Demo - بلا مفتاح)</option>
+              <option value="gemini">Google AI Studio (Gemini)</option>
+              <option value="openrouter">OpenRouter (GPT / Claude / Grok / Qwen)</option>
+            </select>
+            <input id="studioModelA" type="text" readonly class="w-full px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-mono text-slate-600 dark:text-slate-300" />
+          </div>
+
+          <div id="arenaModelBCard" class="hidden p-3 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-2">
+            <label class="block text-xs font-extrabold text-indigo-700 dark:text-indigo-400">النموذج المقارن (B)</label>
+            <select id="studioProviderB" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+              <option value="demo">وضع المعاينة التجريبية (Demo)</option>
+              <option value="gemini">Google AI Studio (Gemini)</option>
+              <option value="openrouter">OpenRouter</option>
+            </select>
+            <input id="studioModelB" type="text" placeholder="اسم النموذج (اتركه فارغاً للافتراضي)" dir="ltr"
+              class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-mono" />
+          </div>
+        </div>
+
+        <!-- شرائح المهام الأكاديمية الجاهزة -->
+        <div>
+          <p class="text-xs font-bold mb-2">مهام أكاديمية جاهزة:</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="UI.applyPreset('compare_intros')" class="px-3 py-2 rounded-xl text-xs font-bold bg-brand-50 dark:bg-brand-900/30 text-brand-800 dark:text-brand-300 border border-brand-200 dark:border-brand-800 hover:bg-brand-100 transition">مقارنة المقدمات (الفروقات والامتيازات)</button>
+            <button type="button" onclick="UI.applyPreset('matrix')" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">جدول مقارنة منهجي شامل</button>
+            <button type="button" onclick="UI.applyPreset('core_ideas')" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">استخراج الأفكار المحورية</button>
+            <button type="button" onclick="UI.applyPreset('exam')" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">أسئلة مراجعة وامتحان</button>
+            <button type="button" onclick="UI.applyPreset('summary')" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">تلخيص أكاديمي مركز</button>
+          </div>
+        </div>
+
+        <!-- مربع الطلب -->
+        <div>
+          <label class="block text-xs font-bold mb-1">تعليمات التحليل المخصصة</label>
+          <textarea id="studioPrompt" rows="3"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">قارن بين المقدمات المرفقة بدقة أكاديمية: استخرج أوجه التشابه، الفروقات المنهجية، امتيازات كل كتاب مع ذكر المصدر، وقدّم مصفوفة مقارنة في جدول Markdown واضح.</textarea>
+        </div>
+
+        <!-- أزرار التشغيل والإيقاف -->
+        <div class="flex items-center gap-2">
+          <button id="btnRunStudio" type="button"
+            class="flex-1 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            بدء التحليل والبث المباشر
+          </button>
+          <button id="btnStopStudio" type="button" class="hidden px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition">
+            إيقاف
+          </button>
+        </div>
+      </div>
+
+      <!-- منطقة عرض النتائج (نموذج واحد أو ساحة مقارنة) -->
+      <div id="studioOutputGrid" class="hidden grid grid-cols-1 gap-4">
+        <!-- بطاقة النتيجة A -->
+        <div id="resultCardA" class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-brand-500/40 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-brand-100 dark:bg-brand-900/40 text-brand-800 dark:text-brand-300 text-[11px] font-extrabold">النموذج A</span>
+              <span id="metaModelA" class="text-xs font-bold font-mono truncate max-w-[180px]">—</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="latencyA" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0.0s</span>
+              <button type="button" onclick="UI.selectResultForExport(0)" id="pickBtnA" class="hidden px-2.5 py-1 rounded-lg bg-brand-600 text-white text-[11px] font-bold">مُختار للتصدير</button>
+            </div>
+          </div>
+          <div id="outputBodyA" class="md-prose min-h-[80px]"></div>
+        </div>
+
+        <!-- بطاقة النتيجة B (في وضع Arena) -->
+        <div id="resultCardB" class="hidden bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-300 text-[11px] font-extrabold">النموذج B</span>
+              <span id="metaModelB" class="text-xs font-bold font-mono truncate max-w-[180px]">—</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="latencyB" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0.0s</span>
+              <button type="button" onclick="UI.selectResultForExport(1)" id="pickBtnB" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-[11px] font-bold">اختر للتصدير</button>
+            </div>
+          </div>
+          <div id="outputBodyB" class="md-prose min-h-[80px]"></div>
+        </div>
+      </div>
+
+      <!-- شريط التصدير والحفظ -->
+      <div id="studioExportBar" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-extrabold">تصدير وحفظ النتيجة المختارة:</span>
+          <span id="exportTargetLabel" class="text-brand-700 dark:text-brand-400 font-bold">النموذج A</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <button type="button" onclick="UI.exportActive('docx')" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">تصدير Word (.docx)</button>
+          <button type="button" onclick="UI.exportActive('xlsx')" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">تصدير Excel (.xlsx)</button>
+          <button type="button" onclick="UI.exportActive('pptx')" class="py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition">تصدير PowerPoint</button>
+          <button type="button" onclick="UI.copyActiveMarkdown()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition">نسخ Markdown</button>
+          <button type="button" onclick="UI.saveActiveToArchive()" class="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-brand-100 dark:bg-brand-900/40 text-brand-800 dark:text-brand-300 text-xs font-bold transition">حفظ في الأرشيف</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- التبويب 3: الأرشيف أوفلاين (Archive) -->
+    <!-- =================================================================== -->
+    <section id="view-archive" class="tab-view space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold">الأرشيف الأوفلاين (IndexedDB)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">اقرأ وأعد تصدير تحليلاتك المحفوظة في أي وقت بدون أنترنت</p>
+          </div>
+          <span id="archiveCountPill" class="px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-xs font-bold">0 محفوظ</span>
+        </div>
+        <input id="archiveSearchInput" type="search" placeholder="ابحث في الأرشيف بالمحتوى أو اسم الكتاب أو النموذج..."
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+      </div>
+      <div id="archiveList" class="space-y-3"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- التبويب 4: الإعدادات والتشخيص (Settings & Diagnostics) -->
+    <!-- =================================================================== -->
+    <section id="view-settings" class="tab-view space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Gemini Config -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold">Google AI Studio (Gemini)</h2>
+            <span id="badgeGemini" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800">غير مُعدّ</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="cfgGeminiKey" type="password" dir="ltr" placeholder="AIzaSy..."
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+            <button type="button" onclick="UI.togglePass('cfgGeminiKey', this)" class="px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">إظهار</button>
+          </div>
+          <select id="cfgGeminiModel" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (سريع ودقيق)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (تحليل عميق)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          </select>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="UI.saveSettings()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-700 transition">حفظ</button>
+            <button type="button" onclick="UI.testKey('gemini')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-slate-200 transition">اختبار المفتاح</button>
+          </div>
+        </div>
+
+        <!-- OpenRouter Config -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold">OpenRouter (GPT / Claude / Grok / Qwen)</h2>
+            <span id="badgeOR" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800">غير مُعدّ</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="cfgORKey" type="password" dir="ltr" placeholder="sk-or-v1-..."
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+            <button type="button" onclick="UI.togglePass('cfgORKey', this)" class="px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">إظهار</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+              <input id="cfgORFreeOnly" type="checkbox" checked class="w-4 h-4 accent-brand-600" />
+              المجانية فقط (:free)
+            </label>
+            <input id="cfgORSearch" type="search" placeholder="بحث في النماذج..." class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          <select id="cfgORModel" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono">
+            <option value="qwen/qwen-2.5-72b-instruct:free">qwen/qwen-2.5-72b-instruct:free</option>
+            <option value="deepseek/deepseek-r1:free">deepseek/deepseek-r1:free</option>
+            <option value="google/gemma-3-27b-it:free">google/gemma-3-27b-it:free</option>
+          </select>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="UI.saveSettings()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-700 transition">حفظ</button>
+            <button type="button" onclick="UI.refreshORModels()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-slate-200 transition">تحديث النماذج</button>
+            <button type="button" onclick="UI.testKey('openrouter')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-slate-200 transition">اختبار المفتاح</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- الأمان والنسخ الاحتياطي -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <h2 class="text-sm font-extrabold">الأمان والنسخ الاحتياطي</h2>
+        <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+          <div>
+            <p class="text-xs font-bold">حفظ المفاتيح للجلسة الحالية فقط (Session-Only)</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">تُمسح مفاتيح API تلقائياً بمجرد إغلاق المتصفح لحماية قصوى</p>
+          </div>
+          <input id="cfgSessionOnly" type="checkbox" class="w-5 h-5 accent-brand-600" />
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="UI.exportBackup()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-slate-200 transition">تصدير نسخة JSON (بدون مفاتيح)</button>
+          <label class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-slate-200 transition cursor-pointer">
+            استيراد نسخة JSON
+            <input id="importBackupInput" type="file" accept=".json" class="hidden" />
+          </label>
+          <button type="button" onclick="UI.wipeKeys()" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-100 transition">مسح جميع المفاتيح فوراً</button>
+        </div>
+      </div>
+
+      <!-- فحص صحة النظام (System Diagnostics) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold">فحص صحة النظام (System Diagnostics)</h2>
+          <button type="button" onclick="UI.runDiagnostics()" class="px-3 py-1 rounded-lg bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-xs font-bold">تحديث الفحص</button>
+        </div>
+        <div id="diagnosticsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- شريط التنقل السفلي للهاتف (48px+ Touch Targets) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800">
+    <div class="grid grid-cols-4">
+      <button type="button" data-nav="library" class="mobile-nav min-h-[56px] flex flex-col items-center justify-center gap-1 text-brand-700 dark:text-brand-400 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="text-[11px]">المكتبة</span>
+      </button>
+      <button type="button" data-nav="studio" class="mobile-nav min-h-[56px] flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[11px]">التحليل</span>
+      </button>
+      <button type="button" data-nav="archive" class="mobile-nav min-h-[56px] flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+        <span class="text-[11px]">الأرشيف</span>
+      </button>
+      <button type="button" data-nav="settings" class="mobile-nav min-h-[56px] flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[11px]">الإعدادات</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- نافذة لصق نص مباشر -->
+  <div id="pasteModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">إضافة نص أو مقدمة مباشرة</h3>
+        <button type="button" onclick="UI.closeModal('pasteModal')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">إغلاق</button>
+      </div>
+      <input id="pasteTitleInput" type="text" placeholder="عنوان الكتاب أو المرجع" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+      <textarea id="pasteBodyInput" rows="6" placeholder="الصق النص هنا..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea>
+      <button type="button" id="btnConfirmPaste" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition">حفظ في المكتبة</button>
+    </div>
+  </div>
+
+  <!-- نافذة معاينة المستند -->
+  <div id="docPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full max-h-[82vh] flex flex-col border border-slate-200 dark:border-slate-700 shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+        <h3 id="previewTitle" class="text-sm font-extrabold truncate">معاينة</h3>
+        <button type="button" onclick="UI.closeModal('docPreviewModal')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">إغلاق</button>
+      </div>
+      <div id="previewContent" class="p-4 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-slate-700 dark:text-slate-300"></div>
+    </div>
+  </div>
+
+  <!-- نافذة توجيهية عند غياب مفتاح Gemini لتشغيل OCR -->
+  <div id="ocrNoKeyModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 flex items-center justify-center text-lg shrink-0">📷</div>
+        <div>
+          <h3 class="text-sm font-extrabold">مفتاح Gemini مطلوب للقراءة البصرية</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">لقراءة صفحات PDF المصورة والصور بدقة عالية</p>
+        </div>
+      </div>
+      <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+        لم يتم إعداد مفتاح <strong>Google AI Studio (Gemini)</strong> بعد. يمكنك إضافة مفتاحك المجاني في الإعدادات، أو تجربة <strong>محاكاة القراءة البصرية (Demo OCR)</strong> الآن لمعاينة كيفية استخراج النص.
+      </p>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button type="button" onclick="UI.closeModal('ocrNoKeyModal'); UI.switchTab('settings');"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">الذهاب للإعدادات</button>
+        <button type="button" id="btnRunSimulatedOCR"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">تجربة المحاكاة الآن</button>
+        <button type="button" onclick="UI.closeModal('ocrNoKeyModal')"
+          class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- حاوية الإشعارات -->
+  <div id="toastStack" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. SecurityUtils: حماية XSS، إدارة المفاتيح، ونسخ الحافظة
+    // =========================================================================
+    const SecurityUtils = {
+      escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      },
+      renderMarkdown(md) {
+        if (window.marked && window.DOMPurify) {
+          const raw = window.marked.parse(md || '');
+          const clean = window.DOMPurify.sanitize(raw);
+          return clean.replace(/<table/g, '<div class="md-table-wrap"><table').replace(/<\/table>/g, '</table></div>');
+        }
+        return `<pre class="whitespace-pre-wrap text-sm">${this.escapeHtml(md)}</pre>`;
+      },
+      copyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text || '';
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      },
+      saveKeys(keys, sessionOnly) {
+        if (sessionOnly) {
+          sessionStorage.setItem('studylab_keys', JSON.stringify(keys));
+          localStorage.removeItem('studylab_keys');
+        } else {
+          localStorage.setItem('studylab_keys', JSON.stringify(keys));
+          sessionStorage.removeItem('studylab_keys');
+        }
+      },
+      loadKeys() {
+        try {
+          const s = sessionStorage.getItem('studylab_keys');
+          if (s) return { ...JSON.parse(s), sessionOnly: true };
+          const l = localStorage.getItem('studylab_keys');
+          if (l) return { ...JSON.parse(l), sessionOnly: false };
+        } catch (_) {}
+        return { geminiKey: '', openrouterKey: '', sessionOnly: false };
+      },
+      wipeKeys() {
+        sessionStorage.removeItem('studylab_keys');
+        localStorage.removeItem('studylab_keys');
+      }
+    };
+
+    // =========================================================================
+    // 2. AppState: مخزن حالة مركزي تفاعلي (Reactive Store)
+    // =========================================================================
+    const AppState = {
+      data: {
+        documents: [],
+        analyses: [],
+        settings: {
+          geminiModel: 'gemini-2.5-flash',
+          openrouterModel: 'qwen/qwen-2.5-72b-instruct:free',
+          sessionOnly: false
+        },
+        keys: { geminiKey: '', openrouterKey: '' },
+        orModels: [],
+        studioMode: 'single', // 'single' | 'arena'
+        activeResults: [null, null], // [resultA, resultB]
+        selectedExportIdx: 0
+      },
+      listeners: new Set(),
+      subscribe(fn) { this.listeners.add(fn); },
+      notify(event) { this.listeners.forEach(fn => fn(event, this.data)); },
+      set(partial, event = 'update') {
+        Object.assign(this.data, partial);
+        this.notify(event);
+      }
+    };
+
+    // =========================================================================
+    // 3. StorageService: IndexedDB غير متزامن مع Fallback لـ localStorage
+    // =========================================================================
+    const StorageService = {
+      dbName: 'StudyLabProDB',
+      dbVersion: 2,
+      db: null,
+      usingFallback: false,
+
+      async init() {
+        if (!window.indexedDB) {
+          this.usingFallback = true;
+          return;
+        }
+        return new Promise((resolve) => {
+          const req = indexedDB.open(this.dbName, this.dbVersion);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('documents')) db.createObjectStore('documents', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('analyses')) db.createObjectStore('analyses', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs', { keyPath: 'id' });
+          };
+          req.onsuccess = (e) => { this.db = e.target.result; resolve(); };
+          req.onerror = () => { this.usingFallback = true; resolve(); };
+        });
+      },
+
+      async putBlob(id, blob, mimeType) {
+        if (this.usingFallback || !this.db) return;
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction('blobs', 'readwrite');
+          tx.objectStore('blobs').put({ id, blob, mimeType, size: blob.size || 0 });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+
+      async getBlob(id) {
+        if (this.usingFallback || !this.db) return null;
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction('blobs', 'readonly');
+          const req = tx.objectStore('blobs').get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      },
+
+      async removeBlob(id) {
+        if (this.usingFallback || !this.db) return;
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction('blobs', 'readwrite');
+          tx.objectStore('blobs').delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+
+      async remove(storeName, id) {
+        if (this.usingFallback || !this.db) {
+          const list = (await this.getAll(storeName)).filter(x => x.id !== id);
+          localStorage.setItem(`slp_${storeName}`, JSON.stringify(list));
+          return;
+        }
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+
+      async getQuotaInfo() {
+        if (navigator.storage && navigator.storage.estimate) {
+          const est = await navigator.storage.estimate();
+          const usedMB = ((est.usage || 0) / (1024 * 1024)).toFixed(2);
+          const quotaMB = ((est.quota || 0) / (1024 * 1024)).toFixed(0);
+          return `${usedMB} MB / ${quotaMB} MB`;
+        }
+        return this.usingFallback ? 'LocalStorage Fallback' : 'IndexedDB نشط';
+      }
+    };
+
+    // =========================================================================
+    // 5. DocumentParser: قراءة PDF / DOCX / PPTX / Images / TXT غير متزامنة
+    // =========================================================================
+    const DocumentParser = {
+      isTextGarbled(text) {
+        if (!text || text.length < 30) return false;
+        const badChars = (text.match(/\uFFFD/g) || []).length;
+        const presForms = (text.match(/[\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
+        return (badChars / text.length) > 0.05 || (presForms / text.length) > 0.35;
+      },
+
+      async parseFile(file, options = {}, onProgress = () => {}) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        const docId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
+        let text = '';
+        let type = ext.toUpperCase();
+        let isScanned = false;
+        let hasBlob = false;
+        let numPages = 1;
+
+        if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+          onProgress(50);
+          await StorageService.putBlob(docId, file, file.type || 'image/jpeg');
+          hasBlob = true;
+          isScanned = true;
+          type = 'صورة';
+          text = '';
+          onProgress(100);
+        } else if (ext === 'pdf') {
+          if (!window.pdfjsLib) throw new Error('مكتبة PDF.js غير متاحة حالياً.');
+          await StorageService.putBlob(docId, file, 'application/pdf');
+          hasBlob = true;
+          const buf = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+          numPages = pdf.numPages;
+          const maxPages = options.pdfScope === 'intro' ? Math.min(pdf.numPages, options.introPages || 5) : pdf.numPages;
+          const pages = [];
+          for (let i = 1; i <= maxPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            pages.push(content.items.map(it => it.str).join(' '));
+            onProgress(Math.round((i / maxPages) * 100));
+          }
+          text = pages.join('\n\n').trim();
+          const avgCharsPerPage = text.replace(/\s+/g, '').length / Math.max(1, maxPages);
+          if (avgCharsPerPage < 25 || this.isTextGarbled(text)) {
+            isScanned = true;
+          }
+          type = 'PDF';
+        } else if (ext === 'docx') {
+        if (!text && !isScanned) throw new Error('الملف فارغ أو تعذر استخراج نص منه.');
+        return {
+          id: docId,
+          title: file.name,
+          type,
+          text,
+          isScanned,
+          hasBlob,
+          numPages,
+          ocrDone: false,
+          words: ContextManager.countWords(text),
+          tokens: ContextManager.estimateTokens(text),
+          selected: true,
+          createdAt: Date.now()
+        };
+      }
+    };
+
+    // =========================================================================
+    // 5.5 VisionOCRService: قراءة الكتب المصورة والصور عبر Gemini Vision
+    // =========================================================================
+    const VisionOCRService = {
+      OCR_PROMPT: 'أنت خبير OCR أكاديمي متخصص في المخطوطات والكتب العربية والأجنبية. استخرج النص الكامل من الصفحات المرفقة بدقة تامة دون اختصار أو تأليف. حافظ على العناوين، الهوامش، الجداول بصيغة Markdown، وضع علامة [صفحة X] واضحة في بداية كل صفحة.',
+
+      async renderPdfPageToJpegBase64(pdf, pageNum, maxWidth = 1100) {
+        const page = await pdf.getPage(pageNum);
+        const vp1 = page.getViewport({ scale: 1 });
+        const scale = Math.min(2.5, Math.max(0.8, maxWidth / vp1.width));
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        // تفريغ ذاكرة Canvas فوراً لحماية رام الهاتف (Infinix)
+        canvas.width = 0;
+        canvas.height = 0;
+        return dataUrl.split(',')[1];
+      },
+
+      async imageBlobToJpegBase64(blob, maxWidth = 1100) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d', { alpha: false });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const b64 = canvas.toDataURL('image/jpeg', 0.84).split(',')[1];
+            canvas.width = 0; canvas.height = 0;
+            URL.revokeObjectURL(url);
+            resolve(b64);
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('تعذر قراءة الصورة.')); };
+          img.src = url;
+        });
+      },
+
+      async blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = () => reject(new Error('فشل تحويل الملف.'));
+          reader.readAsDataURL(blob);
+        });
+      },
+
+      async prepareDirectVisionParts(doc, startPage, endPage, maxWidth = 1100) {
+        const record = await StorageService.getBlob(doc.id);
+        if (!record || !record.blob) throw new Error('الملف الأصلي غير متوفر في الذاكرة المحلية.');
+
+        if (doc.type === 'صورة') {
+          const b64 = await this.imageBlobToJpegBase64(record.blob, maxWidth);
+          return [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }];
+        }
+
+        // إذا كان PDF صغيراً (< 15MB) والمستخدم طلب كل الصفحات نرسله مباشرة بصيغة application/pdf
+        if (record.blob.size < 15 * 1024 * 1024 && startPage === 1 && endPage >= (doc.numPages || 1)) {
+          const b64 = await this.blobToBase64(record.blob);
+          return [{ inline_data: { mime_type: 'application/pdf', data: b64 } }];
+        }
+
+        const buf = await record.blob.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        const parts = [];
+        const safeEnd = Math.min(endPage, pdf.numPages, startPage + 9); // حد أقصى 10 صفحات للتحليل المباشر
+        for (let p = startPage; p <= safeEnd; p++) {
+          const b64 = await this.renderPdfPageToJpegBase64(pdf, p, maxWidth);
+          parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
+        }
+        return parts;
+      },
+
+      async runOCR({ doc, startPage, endPage, maxWidth = 1100, simulate = false, signal, onProgress = () => {} }) {
+        const total = Math.max(1, endPage - startPage + 1);
+
+        if (simulate || doc.isSimulatedScan) {
+          const simulatedPages = [];
+          for (let i = 0; i < total; i++) {
+            if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+            const p = startPage + i;
+            onProgress(Math.round(((i + 1) / total) * 100), `محاكاة قراءة الصفحة ${p} من ${endPage}...`);
+            await new Promise(r => setTimeout(r, 320));
+            simulatedPages.push(`[صفحة ${p}]\n## الفصل ${p}: مدخل إلى منهجية التحليل المصوّر\nيُظهر هذا النص المستخرج عبر محاكاة **Gemini Vision OCR** كيفية تحويل صفحات الكتب الممسوحة ضوئياً إلى نص عربي نقي ومنسّق.\n\n| المعيار | الوصف المستخرج |\n| --- | --- |\n| الدقة اللغوية | عالية مع حفظ الحركات والعناوين |\n| ترقيم الصفحات | موثّق تلقائياً [صفحة ${p}] |`);
+          }
+          return simulatedPages.join('\n\n');
+        }
+
+        const key = AppState.data.keys.geminiKey;
+        if (!key) throw new Error('NO_GEMINI_KEY');
+
+        const record = await StorageService.getBlob(doc.id);
+        if (!record || !record.blob) throw new Error('الملف الأصلي غير موجود في IndexedDB.');
+
+        const activeModel = AppState.data.settings.geminiModel || 'gemini-2.5-flash';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(key)}`;
+
+        // حالة الصورة المفردة
+        if (doc.type === 'صورة') {
+          onProgress(35, 'جاري ضغط الصورة وإرسالها إلى Gemini Vision...');
+          const b64 = await this.imageBlobToJpegBase64(record.blob, maxWidth);
+          const res = await LLMGateway.fetchWithRetry(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal,
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: this.OCR_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: b64 } }] }]
+            })
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(`خطأ Gemini Vision (${res.status}): ${err.error?.message || 'تحقق من المفتاح.'}`);
+          }
+          const data = await res.json();
+          onProgress(100, 'اكتملت القراءة البصرية!');
+          return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        }
+
+        // حالة PDF المصور: دفعات ذكية من 3 صفحات
+        const buf = await record.blob.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        const safeEnd = Math.min(endPage, pdf.numPages);
+        const batchSize = 3;
+        const results = [];
+
+        for (let p = startPage; p <= safeEnd; p += batchSize) {
+          if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+          const batchEnd = Math.min(p + batchSize - 1, safeEnd);
+          const pct = Math.round(((p - startPage) / total) * 100);
+          onProgress(Math.max(5, pct), `جاري قراءة الصفحات ${p}–${batchEnd} من ${safeEnd} عبر Gemini...`);
+
+          const parts = [{ text: `${this.OCR_PROMPT}\nالصفحات المرفقة مرقمة من صفحة ${p} إلى صفحة ${batchEnd}.` }];
+          for (let cur = p; cur <= batchEnd; cur++) {
+            const b64 = await this.renderPdfPageToJpegBase64(pdf, cur, maxWidth);
+            parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
+          }
+
+          const res = await LLMGateway.fetchWithRetry(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal,
+            body: JSON.stringify({ contents: [{ parts }] })
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(`خطأ Gemini (${res.status}) عند الصفحات ${p}-${batchEnd}: ${err.error?.message || 'تحقق من الحصة.'}`);
+          }
+          const data = await res.json();
+          const txt = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (txt) results.push(txt.trim());
+        }
+
+        onProgress(100, 'اكتمل استخراج النص البصري!');
+        return results.join('\n\n');
+      }
+    };
+
+    // =========================================================================
+    // 6. LLMGateway: بوابة النماذج مع SSE Streaming و Backoff Retry
+    // =========================================================================
+    const LLMGateway = {
+      SYSTEM_PROMPT: 'أنت باحث ومحلل أكاديمي صارم باللغة العربية. التزم حصرياً بالمستندات المرفقة ولا تختلق معلومات خارجها. وثّق كل فكرة أو مقارنة بذكر اسم المصدر بوضوح، وقدّم إجابات منظمة بعناوين Markdown وجداول مقارنة دقيقة.',
+
+      async fetchWithRetry(url, options, maxRetries = 3) {
+        let delay = 1000;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          const res = await fetch(url, options);
+          if (res.ok || (res.status !== 429 && res.status !== 503) || attempt === maxRetries) {
+            return res;
+          }
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      },
+
+      async streamGenerate({ provider, model, prompt, docs, introOnly, inlineParts = [], signal, onChunk }) {
+        const start = performance.now();
+        let fullText = '';
+
+        if (provider === 'demo') {
+          const demoMd = this.buildDemoResponse(docs);
+          const chunks = demoMd.match(/.{1,35}/gs) || [demoMd];
+          for (const ch of chunks) {
+            if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+            fullText += ch;
+            onChunk(fullText);
+            await new Promise(r => setTimeout(r, 18));
+          }
+          return { text: fullText, latency: ((performance.now() - start) / 1000).toFixed(1), model: 'StudyLab-Demo-v2' };
+        }
+
+        const context = ContextManager.buildContext(docs, introOnly);
+        const userMessage = `${prompt}\n\n=== المصادر المرفقة ===\n${context}`;
+
+        if (provider === 'gemini') {
+          const key = AppState.data.keys.geminiKey;
+          if (!key) throw new Error('مفتاح Gemini غير محفوظ. أضفه من تبويب الإعدادات.');
+          const activeModel = model || AppState.data.settings.geminiModel || 'gemini-2.5-flash';
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`;
+
+          const reqParts = [{ text: userMessage }, ...inlineParts];
+          const res = await this.fetchWithRetry(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: this.SYSTEM_PROMPT }] },
+              contents: [{ parts: reqParts }]
+            })
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(`خطأ Gemini (${res.status}): ${err.error?.message || 'تحقق من المفتاح أو الحصة اليومية.'}`);
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buffer = '';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+            for (const line of lines) {
+              if (!line.startsWith('data:')) continue;
+              const jsonStr = line.slice(5).trim();
+              if (!jsonStr || jsonStr === '[DONE]') continue;
+              try {
+                const parsed = JSON.parse(jsonStr);
+                const piece = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (piece) { fullText += piece; onChunk(fullText); }
+              } catch (_) {}
+            }
+          }
+          return { text: fullText, latency: ((performance.now() - start) / 1000).toFixed(1), model: activeModel };
+        }
+
+        if (provider === 'openrouter') {
+          const key = AppState.data.keys.openrouterKey;
+          if (!key) throw new Error('مفتاح OpenRouter غير محفوظ. أضفه من تبويب الإعدادات.');
+          const activeModel = model || AppState.data.settings.openrouterModel || 'qwen/qwen-2.5-72b-instruct:free';
+
+          const res = await this.fetchWithRetry('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${key}`,
+              'HTTP-Referer': window.location.href,
+              'X-Title': 'StudyLab AI Pro'
+            },
+            signal,
+            body: JSON.stringify({
+              model: activeModel,
+              stream: true,
+              messages: [
+                { role: 'system', content: this.SYSTEM_PROMPT },
+                { role: 'user', content: userMessage }
+              ]
+            })
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(`خطأ OpenRouter (${res.status}): ${err.error?.message || 'تحقق من المفتاح أو اسم النموذج.'}`);
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buffer = '';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+            for (const line of lines) {
+              if (!line.startsWith('data:')) continue;
+              const jsonStr = line.slice(5).trim();
+              if (!jsonStr || jsonStr === '[DONE]') continue;
+              try {
+                const parsed = JSON.parse(jsonStr);
+                const piece = parsed.choices?.[0]?.delta?.content;
+                if (piece) { fullText += piece; onChunk(fullText); }
+              } catch (_) {}
+            }
+          }
+          return { text: fullText, latency: ((performance.now() - start) / 1000).toFixed(1), model: activeModel };
+        }
+
+        throw new Error('مزود غير مدعوم.');
+      },
+
+      buildDemoResponse(docs) {
+        const rows = docs.map((d, i) =>
+          `| ${d.title.replace(/\|/g, '-')} | ${d.type} | ${d.words} كلمة | ${i === 0 ? 'تأصيلي وصفي تطبيقي' : i === 1 ? 'مقارن نقدي بصري' : 'تحليلي رقمي حديث'} | يوثّق منهجيته بوضوح في [المصدر ${i + 1}] |`
+        ).join('\n');
+
+        return `# تقرير المقارنة الأكاديمية (معاينة حية)
+
+> **تنبيه المعاينة:** تم توليد هذا التقرير ببث حي تجريبي لإظهار قدرات التصدير إلى **Word وExcel وPowerPoint**. لتفعيل النماذج الحقيقية (Gemini / GPT / Claude / Qwen) أضف مفتاحك في الإعدادات.
+
+## 1. مصفوفة المقارنة المنهجية
+| المرجع / المصدر | النوع | الحجم | المنهجية الغالبة | أبرز امتياز موثّق |
+| --- | --- | --- | --- | --- |
+${rows}
+
+## 2. أوجه التشابه الجوهرية
+- تشترك المصادر المرفقة (${docs.length}) في هدفها التعليمي المباشر لتمكين الطالب الجامعي من أدوات البحث العلمي المنظم.
+- تعتمد جميعها لغة أكاديمية واضحة تتجنب الحشو وتضع خارطة طريق للقارئ منذ المقدمة.
+
+## 3. الفروقات والامتيازات التفصيلية
+${docs.map((d, i) => `- **[المصدر ${i + 1}: ${d.title}]**: يتميز بتركيزه الخاص على زاوية بحثية محددة (${d.words} كلمة)، ويُعد مرجعاً قوياً لبناء الإطار المنهجي.`).join('\n')}
+
+## 4. توصية القراءة والدراسة
+- يُنصح بالبدء بقراءة المرجع الأوضح منهجياً لتكوين الأساس النظري، ثم الانتقال للمقارنة النقدية وتوظيف الجداول في المراجعة النهائية للامتحان.
+`;
+      }
+    };
+
+    // =========================================================================
+    // 7. ExportEngine: تصدير احترافي (Word RTL + Excel 3 Sheets + PPTX RTL)
+    // =========================================================================
+    const ExportEngine = {
+      extractTables(md) {
+        const lines = (md || '').split('\n');
+        const tables = [];
+        let cur = [];
+        for (const raw of lines) {
+          const l = raw.trim();
+          if (l.startsWith('|') && l.endsWith('|')) {
+            if (/^\|[\s\-:|]+\|$/.test(l)) continue;
+            cur.push(l.slice(1, -1).split('|').map(c => c.trim()));
+          } else if (cur.length) {
+            tables.push(cur);
+            cur = [];
+          }
+        }
+        if (cur.length) tables.push(cur);
+        return tables;
+      },
+
+      download(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+      },
+
+      async toDocx(result) {
+        if (!window.docx) throw new Error('مكتبة docx.js غير محملة.');
+        const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableRow, TableCell, WidthType } = window.docx;
+        const children = [
+          new Paragraph({
+            heading: HeadingLevel.TITLE,
+            bidirectional: true,
+            alignment: AlignmentType.CENTER,
+            children: [new TextRun({ text: 'مُختبر القراءة الذكي — تقرير أكاديمي', bold: true, rightToLeft: true, font: 'Arial', size: 32 })]
+          }),
+          new Paragraph({
+            bidirectional: true,
+            alignment: AlignmentType.RIGHT,
+            spacing: { after: 200 },
+            children: [new TextRun({ text: `النموذج: ${result.model} | التاريخ: ${new Date().toLocaleDateString('ar-EG')} | المصادر: ${result.docNames.join('، ')}`, rightToLeft: true, font: 'Arial', size: 18, color: '475569' })]
+          })
+        ];
+
+        const lines = result.text.split('\n');
+        let tableBuffer = [];
+        const flushTable = () => {
+          if (!tableBuffer.length) return;
+          const rows = tableBuffer.map((cells, rIdx) => new TableRow({
+            children: cells.map(cellText => new TableCell({
+              width: { size: Math.floor(100 / Math.max(1, cells.length)), type: WidthType.PERCENTAGE },
+              shading: rIdx === 0 ? { fill: '0F766E' } : undefined,
+              children: [new Paragraph({
+                bidirectional: true,
+                alignment: AlignmentType.RIGHT,
+                children: [new TextRun({ text: cellText.replace(/\*\*/g, ''), bold: rIdx === 0, color: rIdx === 0 ? 'FFFFFF' : '1E293B', rightToLeft: true, font: 'Arial', size: 20 })]
+              })]
+            }))
+          }));
+          children.push(new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE }, visuallyRightToLeft: true }));
+          children.push(new Paragraph({ text: '' }));
+          tableBuffer = [];
+        };
+
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (line.startsWith('|') && line.endsWith('|')) {
+            if (!/^\|[\s\-:|]+\|$/.test(line)) tableBuffer.push(line.slice(1, -1).split('|').map(c => c.trim()));
+            continue;
+          }
+          flushTable();
+          if (!line) continue;
+          if (line.startsWith('## ')) {
+            children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, bidirectional: true, alignment: AlignmentType.RIGHT, children: [new TextRun({ text: line.slice(3), bold: true, rightToLeft: true, font: 'Arial', color: '0F766E' })] }));
+          } else if (line.startsWith('# ')) {
+            children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, bidirectional: true, alignment: AlignmentType.RIGHT, children: [new TextRun({ text: line.slice(2), bold: true, rightToLeft: true, font: 'Arial', color: '0F766E' })] }));
+          } else {
+            children.push(new Paragraph({ bidirectional: true, alignment: AlignmentType.RIGHT, spacing: { after: 100 }, children: [new TextRun({ text: line.replace(/\*\*/g, ''), rightToLeft: true, font: 'Arial', size: 22 })] }));
+          }
+        }
+        flushTable();
+
+        const doc = new Document({ sections: [{ properties: {}, children }] });
+        const blob = await Packer.toBlob(doc);
+        this.download(blob, `StudyLab_Report_${Date.now()}.docx`);
+      },
+
+      toXlsx(result) {
+        if (!window.XLSX) throw new Error('مكتبة SheetJS غير محملة.');
+        const wb = window.XLSX.utils.book_new();
+        wb.Workbook = { Views: [{ RTL: true }] };
+
+        // الورقة 1: مصفوفة المقارنة
+        const tables = this.extractTables(result.text);
+        const matrixRows = tables.length ? tables[0] : [['البند', 'التفاصيل'], ['ملاحظة', 'لم يُكتشف جدول Markdown في التحليل']];
+        const ws1 = window.XLSX.utils.aoa_to_sheet(matrixRows);
+        ws1['!views'] = [{ rightToLeft: true }];
+        ws1['!cols'] = matrixRows[0].map((_, c) => ({ wch: Math.min(45, Math.max(14, ...matrixRows.map(r => String(r[c] || '').length + 4))) }));
+        window.XLSX.utils.book_append_sheet(wb, ws1, 'مصفوفة المقارنة');
+
+        // الورقة 2: التحليل والملخص
+        const summaryRows = [['الفقرة', 'النص']];
+        result.text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('|')).forEach((l, i) => {
+          summaryRows.push([i + 1, l.replace(/^#+\s*/, '').replace(/\*\*/g, '')]);
+        });
+        const ws2 = window.XLSX.utils.aoa_to_sheet(summaryRows);
+        ws2['!views'] = [{ rightToLeft: true }];
+        ws2['!cols'] = [{ wch: 8 }, { wch: 85 }];
+        window.XLSX.utils.book_append_sheet(wb, ws2, 'التحليل والملخص');
+
+        // الورقة 3: المصادر والبيانات
+        const metaRows = [
+          ['البيان', 'القيمة'],
+          ['النموذج المستخدم', result.model],
+          ['تاريخ التوليد', new Date().toLocaleString('ar-EG')],
+          ['عدد المصادر', result.docNames.length],
+          ...result.docNames.map((n, i) => [`المصدر ${i + 1}`, n])
+        ];
+        const ws3 = window.XLSX.utils.aoa_to_sheet(metaRows);
+        ws3['!views'] = [{ rightToLeft: true }];
+        ws3['!cols'] = [{ wch: 22 }, { wch: 60 }];
+        window.XLSX.utils.book_append_sheet(wb, ws3, 'المصادر والبيانات');
+
+        window.XLSX.writeFile(wb, `StudyLab_Analysis_${Date.now()}.xlsx`);
+      },
+
+      async toPptx(result) {
+        if (!window.PptxGenJS) throw new Error('مكتبة PptxGenJS غير محملة.');
+        const pptx = new window.PptxGenJS();
+        pptx.layout = 'LAYOUT_16x9';
+        pptx.rtlMode = true;
+
+        // 1. شريحة العنوان
+        const s1 = pptx.addSlide();
+        s1.background = { color: '0F766E' };
+        s1.addText('مُختبر القراءة الذكي | StudyLab AI Pro', { x: 0.6, y: 1.7, w: 8.8, h: 1.1, fontSize: 30, bold: true, color: 'FFFFFF', align: 'center', fontFace: 'Arial' });
+        s1.addText(`تحليل ومقارنة أكاديمية • النموذج: ${result.model}`, { x: 0.6, y: 2.9, w: 8.8, h: 0.7, fontSize: 16, color: 'CCFBF1', align: 'center', fontFace: 'Arial' });
+
+        // 2. شريحة المصادر
+        const s2 = pptx.addSlide();
+        s2.addText('المصادر والكتب المشمولة في الدراسة', { x: 0.5, y: 0.4, w: 9.0, h: 0.6, fontSize: 22, bold: true, color: '0F766E', align: 'right', fontFace: 'Arial' });
+        s2.addText(result.docNames.map((n, i) => `${i + 1}. ${n}`).join('\n'), { x: 0.5, y: 1.2, w: 9.0, h: 4.0, fontSize: 15, color: '1E293B', align: 'right', valign: 'top', fontFace: 'Arial', lineSpacingMultiple: 1.4 });
+
+        // 3. شريحة جدول المقارنة (إن وجد)
+        const tables = this.extractTables(result.text);
+        if (tables.length && tables[0].length > 1) {
+          const sTable = pptx.addSlide();
+          sTable.addText('مصفوفة المقارنة المنهجية', { x: 0.5, y: 0.35, w: 9.0, h: 0.55, fontSize: 20, bold: true, color: '0F766E', align: 'right', fontFace: 'Arial' });
+          const pptRows = tables[0].slice(0, 6).map((row, rIdx) =>
+            row.slice(0, 5).map(cell => ({
+              text: cell.replace(/\*\*/g, '').slice(0, 90),
+              options: {
+                fill: { color: rIdx === 0 ? '0F766E' : (rIdx % 2 === 0 ? 'F1F5F9' : 'FFFFFF') },
+                color: rIdx === 0 ? 'FFFFFF' : '1E293B',
+                bold: rIdx === 0,
+                fontSize: 11,
+                align: 'right',
+                fontFace: 'Arial'
+              }
+            }))
+          );
+          sTable.addTable(pptRows, { x: 0.4, y: 1.05, w: 9.2, border: { pt: 0.5, color: 'CBD5E1' } });
+        }
+
+        // 4. شرائح الأفكار المحورية المقسمة تلقائياً لمنع التداخل
+        const sections = result.text.split(/\n(?=##\s)/).filter(sec => !sec.includes('| --- |'));
+        sections.forEach(sec => {
+          const lines = sec.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('|'));
+          if (!lines.length) return;
+          const title = lines[0].replace(/^#+\s*/, '').slice(0, 75);
+          const bullets = lines.slice(1).map(l => l.replace(/^[-*]\s*/, '• ').replace(/\*\*/g, ''));
+          for (let i = 0; i < Math.max(1, bullets.length); i += 5) {
+            const slide = pptx.addSlide();
+            slide.addText(title, { x: 0.5, y: 0.35, w: 9.0, h: 0.6, fontSize: 20, bold: true, color: '0F766E', align: 'right', fontFace: 'Arial' });
+            slide.addText(bullets.slice(i, i + 5).join('\n').slice(0, 750) || '—', { x: 0.5, y: 1.15, w: 9.0, h: 4.1, fontSize: 14, color: '1E293B', align: 'right', valign: 'top', fontFace: 'Arial', lineSpacingMultiple: 1.35 });
+          }
+        });
+
+        await pptx.writeFile({ fileName: `StudyLab_Deck_${Date.now()}.pptx` });
+      }
+    };
+
+    // =========================================================================
+    // 8. UI Controller: إدارة الواجهة والأحداث
+    // =========================================================================
+    const UI = {
+      abortController: null,
+      ocrAbortController: null,
+      pendingOCRDocId: null,
+      presets: {
+        compare_intros: 'قارن بين المقدمات المرفقة بدقة أكاديمية: استخرج أوجه التشابه، الفروقات المنهجية، امتيازات كل كتاب مع ذكر المصدر، وقدّم مصفوفة مقارنة في جدول Markdown واضح.',
+        matrix: 'أنشئ جدول مقارنة منهجي شامل في صيغة Markdown يغطي: (اسم المصدر، الإشكالية، المنهج المتبع، أبرز الامتيازات، أوجه القصور المحتملة).',
+        core_ideas: 'استخرج الأفكار المحورية والمفاهيم المفتاحية من كل مصدر مرفق على حدة، مع توثيق كل فكرة باسم مصدرها.',
+        exam: 'أعدّ 8 أسئلة مراجعة وامتحان جامعي متنوعة (مقالية ومقارنة) مع إجابات نموذجية مختصرة وموثقة من المصادر المرفقة.',
+        summary: 'قدّم تلخيصاً أكاديمياً مركزاً للمصادر المرفقة بصياغة علمية رصينة ومقسمة إلى محاور واضحة.'
+      },
+
+      async init() {
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+        this.initTheme();
+        this.initNetworkMonitor();
+        await StorageService.init();
+
+        const [docs, analyses, settingsArr] = await Promise.all([
+          StorageService.getAll('documents'),
+          StorageService.getAll('analyses'),
+          StorageService.getAll('settings')
+        ]);
+
+        const savedSettings = settingsArr.find(x => x.id === 'main') || {};
+        const loadedKeys = SecurityUtils.loadKeys();
+
+        AppState.set({
+          documents: docs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+          analyses: analyses.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+          settings: { ...AppState.data.settings, ...savedSettings, sessionOnly: loadedKeys.sessionOnly },
+          keys: { geminiKey: loadedKeys.geminiKey || '', openrouterKey: loadedKeys.openrouterKey || '' }
+        }, 'init');
+
+        this.bindEvents();
+        this.renderAll();
+        this.syncSettingsForm();
+        this.runDiagnostics();
+      },
+
+      initTheme() {
+        const saved = localStorage.getItem('slp_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      },
+
+      initNetworkMonitor() {
+        const update = () => {
+          const online = navigator.onLine;
+          const pill = document.getElementById('networkPill');
+          const dot = document.getElementById('networkDot');
+          const txt = document.getElementById('networkText');
+          txt.textContent = online ? 'متصل' : 'أوفلاين';
+          dot.className = `w-2 h-2 rounded-full ${online ? 'bg-emerald-500' : 'bg-rose-500'}`;
+          pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${online ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'}`;
+        };
+        window.addEventListener('online', update);
+        window.addEventListener('offline', update);
+        update();
+      },
+
+      bindEvents() {
+        document.getElementById('themeBtn').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          localStorage.setItem('slp_theme', isDark ? 'dark' : 'light');
+        });
+
+        document.querySelectorAll('[data-nav]').forEach(btn => {
+          btn.addEventListener('click', () => this.switchTab(btn.dataset.nav));
+        });
+
+        document.getElementById('fileUploadInput').addEventListener('change', (e) => this.handleFiles(e));
+        document.getElementById('btnLoadSamples').addEventListener('click', () => this.loadAcademicSamples());
+        document.getElementById('btnLoadScannedSample').addEventListener('click', () => this.loadScannedSample());
+        document.getElementById('btnCancelOCR').addEventListener('click', () => {
+          if (this.ocrAbortController) { this.ocrAbortController.abort(); this.toast('تم إلغاء القراءة البصرية', 'info'); }
+        });
+        document.getElementById('btnRunSimulatedOCR').addEventListener('click', () => {
+          this.closeModal('ocrNoKeyModal');
+          if (this.pendingOCRDocId) this.startDocOCR(this.pendingOCRDocId, true);
+        });
+        document.getElementById('btnOpenPasteModal').addEventListener('click', () => document.getElementById('pasteModal').classList.remove('hidden'));
+        document.getElementById('btnConfirmPaste').addEventListener('click', () => this.handlePaste());
+        document.getElementById('btnSelectAllDocs').addEventListener('click', () => this.toggleSelectAllDocs());
+
+        document.getElementById('studioProviderA').addEventListener('change', () => this.syncStudioModels());
+        document.getElementById('smartIntroOnlyToggle').addEventListener('change', () => this.updateContextBudget());
+        document.getElementById('btnRunStudio').addEventListener('click', () => this.runStudio());
+        document.getElementById('btnStopStudio').addEventListener('click', () => {
+          if (this.abortController) { this.abortController.abort(); this.toast('تم إيقاف البث', 'info'); }
+        });
+
+        document.getElementById('archiveSearchInput').addEventListener('input', () => this.renderArchive());
+        document.getElementById('cfgORFreeOnly').addEventListener('change', () => this.filterORModels());
+        document.getElementById('cfgORSearch').addEventListener('input', () => this.filterORModels());
+        document.getElementById('importBackupInput').addEventListener('change', (e) => this.importBackup(e));
+      },
+
+      switchTab(tab) {
+        document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+        document.getElementById(`view-${tab}`)?.classList.add('active');
+
+        document.querySelectorAll('[data-nav]').forEach(btn => {
+          const active = btn.dataset.nav === tab;
+          if (btn.classList.contains('desktop-nav')) {
+            btn.className = `desktop-nav px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm' : 'text-slate-600 dark:text-slate-400'}`;
+          } else {
+            btn.className = `mobile-nav min-h-[56px] flex flex-col items-center justify-center gap-1 ${active ? 'text-brand-700 dark:text-brand-400 font-bold' : 'text-slate-500 dark:text-slate-400'}`;
+          }
+        });
+
+        if (tab === 'studio') { this.updateContextBudget(); this.syncStudioModels(); }
+        if (tab === 'settings') this.runDiagnostics();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      toast(msg, type = 'success') {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        const map = { success: 'bg-emerald-600', error: 'bg-rose-600', warn: 'bg-amber-600', info: 'bg-slate-800' };
+        el.className = `px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-lg text-center pointer-events-auto transition-all ${map[type] || map.info}`;
+        el.textContent = msg;
+        stack.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+      },
+
+      closeModal(id) { document.getElementById(id).classList.add('hidden'); },
+
+      async handleFiles(e) {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const pdfScope = document.querySelector('input[name="pdfScope"]:checked')?.value || 'all';
+        const introPages = parseInt(document.getElementById('pdfIntroPages').value, 10) || 5;
+
+        const wrap = document.getElementById('parseProgressWrap');
+        const label = document.getElementById('parseProgressLabel');
+        const pct = document.getElementById('parseProgressPct');
+        const bar = document.getElementById('parseProgressBar');
+        wrap.classList.remove('hidden');
+
+        let added = 0;
+        for (const file of files) {
+          label.textContent = `قراءة: ${file.name}`;
+          try {
+            const doc = await DocumentParser.parseFile(file, { pdfScope, introPages }, (p) => {
+              pct.textContent = `${p}%`;
+              bar.style.width = `${p}%`;
+            });
+            await StorageService.put('documents', doc);
+            AppState.data.documents.unshift(doc);
+            added++;
+          } catch (err) {
+            this.toast(`${file.name}: ${err.message}`, 'error');
+          }
+        }
+        wrap.classList.add('hidden');
+        e.target.value = '';
+        if (added) {
+          this.renderLibrary();
+          this.updateContextBudget();
+          this.toast(`تمت إضافة ${added} مستند بنجاح`);
+        }
+      },
+
+      async handlePaste() {
+        const title = document.getElementById('pasteTitleInput').value.trim() || 'نص ملصوق';
+        const text = document.getElementById('pasteBodyInput').value.trim();
+        if (!text) return this.toast('الرجاء لصق النص أولاً', 'warn');
+        const doc = {
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          title, type: 'نص', text,
+          words: ContextManager.countWords(text),
+          tokens: ContextManager.estimateTokens(text),
+          selected: true, createdAt: Date.now()
+        };
+        await StorageService.put('documents', doc);
+        AppState.data.documents.unshift(doc);
+        document.getElementById('pasteTitleInput').value = '';
+        document.getElementById('pasteBodyInput').value = '';
+        this.closeModal('pasteModal');
+        this.renderLibrary();
+        this.updateContextBudget();
+        this.toast('تم حفظ النص في المكتبة');
+      },
+
+      async loadAcademicSamples() {
+        const samples = [
+          {
+            id: 'sample-acad-1',
+            title: 'مقدمة: أصول البحث العلمي وبناء الفرضيات (د. العلي)',
+            type: 'نص',
+            text: 'يهدف هذا الكتاب إلى تأسيس قاعدة منهجية متينة لطلبة الدراسات العليا عبر شرح دقيق لكيفية صياغة الإشكالية البحثية وبناء الفرضيات القابلة للاختبار. يعتمد العمل على المنهج الوصفي التحليلي المدعوم بأمثلة تطبيقية من رسائل جامعية معاصرة، مع إفراد فصل كامل لضوابط الأمانة العلمية وتوثيق المراجع لتفادي الأخطاء المنهجية الشائعة.'
+          },
+          {
+            id: 'sample-acad-2',
+            title: 'مقدمة: المناهج المقارنة والنقد المعرفي (د. المنصوري)',
+            type: 'نص',
+            text: 'ينطلق هذا المؤلف من نقد القوالب الجامدة في تدريس مناهج البحث، ليقدّم مقاربة مقارنة بين المدارس الاستقرائية والاستنباطية في العلوم الإنسانية والتطبيقية. ويتميز الكتاب بتوظيف الخرائط الذهنية ومصفوفات المقارنة البصرية في ختام كل محور، مما يمنح القارئ قدرة فورية على التمييز بين أدوات التحليل وحدود كل منهج.'
+          },
+          {
+            id: 'sample-acad-3',
+            title: 'مقدمة: الكتابة الأكاديمية وإدارة المصادر الرقمية (د. رشيد)',
+            type: 'نص',
+            text: 'يركز هذا المرجع العملي على المهارات التحريرية الحديثة وتوظيف الأدوات الرقمية في تنظيم القراءات وتفكيك النصوص العلمية الطويلة. بدلاً من الاكتفاء بالتنظير اللغوي، يقدّم الكتاب خطوات عملية لتحويل المراجع المتعددة إلى مراجعة أدبيات متماسكة، وملخصات تنفيذية وعروض تقديمية مقنعة أمام لجان المناقشة.'
+          }
+        ];
+        let added = 0;
+        for (const s of samples) {
+          if (AppState.data.documents.some(d => d.id === s.id)) continue;
+          const doc = { ...s, words: ContextManager.countWords(s.text), tokens: ContextManager.estimateTokens(s.text), selected: true, createdAt: Date.now() };
+          await StorageService.put('documents', doc);
+          AppState.data.documents.unshift(doc);
+          added++;
+        }
+        this.renderLibrary();
+        this.updateContextBudget();
+        this.toast(added ? 'تم تحميل 3 مقدمات أكاديمية للتجربة' : 'المقدمات النموذجية موجودة بالفعل', added ? 'success' : 'info');
+      },
+
+      async loadScannedSample() {
+        const id = 'sample-scanned-pdf-1';
+        if (AppState.data.documents.some(d => d.id === id)) {
+          return this.toast('ملف PDF المصور التجريبي موجود بالفعل في المكتبة', 'info');
+        }
+        const doc = {
+          id,
+          title: 'كتاب مصور بالسكانير: منهجية البحث المعاصر (تجريبي).pdf',
+          type: 'PDF',
+          text: '',
+          isScanned: true,
+          isSimulatedScan: true,
+          hasBlob: false,
+          numPages: 12,
+          ocrDone: false,
+          words: 0,
+          tokens: 0,
+          selected: true,
+          createdAt: Date.now()
+        };
+        await StorageService.put('documents', doc);
+        AppState.data.documents.unshift(doc);
+        this.renderLibrary();
+        this.updateContextBudget();
+        this.toast('تمت إضافة ملف PDF مصور تجريبي — اضغط "استخراج النص (OCR)" لتجربته');
+      },
+
+      setOCRRange(docId, start, end) {
+        const sEl = document.getElementById(`ocrStart_${docId}`);
+        const eEl = document.getElementById(`ocrEnd_${docId}`);
+        if (sEl) sEl.value = start;
+        if (eEl) eEl.value = end;
+      },
+
+      async startDocOCR(docId, forceSimulate = false) {
+        const doc = AppState.data.documents.find(d => d.id === docId);
+        if (!doc) return;
+
+        const startPage = Math.max(1, parseInt(document.getElementById(`ocrStart_${docId}`)?.value || '1', 10));
+        const endPage = Math.max(startPage, parseInt(document.getElementById(`ocrEnd_${docId}`)?.value || String(doc.numPages || 1), 10));
+        const maxWidth = parseInt(document.getElementById(`ocrRes_${docId}`)?.value || '1100', 10);
+        const mode = document.getElementById(`ocrMode_${docId}`)?.value || 'ocr';
+
+        if (!forceSimulate && !doc.isSimulatedScan && !AppState.data.keys.geminiKey) {
+          this.pendingOCRDocId = docId;
+          document.getElementById('ocrNoKeyModal').classList.remove('hidden');
+          return;
+        }
+
+        // الخيار الثاني: تحليل بصري مباشر عبر Gemini بدون خطوة OCR منفصلة
+        if (mode === 'direct' && !forceSimulate && !doc.isSimulatedScan) {
+          try {
+            this.toast('جاري تجهيز الصفحات للتحليل البصري المباشر...', 'info');
+            const parts = await VisionOCRService.prepareDirectVisionParts(doc, startPage, endPage, maxWidth);
+            AppState.data.directVisionParts = parts;
+            document.getElementById('studioProviderA').value = 'gemini';
+            this.syncStudioModels();
+            this.switchTab('studio');
+            this.toast(`تم تجهيز ${parts.length} جزء بصري — اضغط "بدء التحليل" الآن`);
+          } catch (e) {
+            this.toast(`تعذر التجهيز البصري: ${e.message}`, 'error');
+          }
+          return;
+        }
+
+        // الخيار الأول: استخراج النص وحفظه (Gemini Vision OCR)
+        const wrap = document.getElementById('parseProgressWrap');
+        const label = document.getElementById('parseProgressLabel');
+        const pct = document.getElementById('parseProgressPct');
+        const bar = document.getElementById('parseProgressBar');
+        const cancelBtn = document.getElementById('btnCancelOCR');
+        wrap.classList.remove('hidden');
+        cancelBtn.classList.remove('hidden');
+        this.ocrAbortController = new AbortController();
+
+        try {
+          const extracted = await VisionOCRService.runOCR({
+            doc, startPage, endPage, maxWidth,
+            simulate: forceSimulate || doc.isSimulatedScan,
+            signal: this.ocrAbortController.signal,
+            onProgress: (p, msg) => {
+              label.textContent = msg;
+              pct.textContent = `${p}%`;
+              bar.style.width = `${p}%`;
+            }
+          });
+          doc.text = extracted;
+          doc.isScanned = false;
+          doc.ocrDone = true;
+          doc.words = ContextManager.countWords(extracted);
+          doc.tokens = ContextManager.estimateTokens(extracted);
+          await StorageService.put('documents', doc);
+          this.renderLibrary();
+          this.updateContextBudget();
+          this.toast(`تم استخراج النص بنجاح (${doc.words} كلمة) وحفظه أوفلاين!`);
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            this.toast(err.message === 'NO_GEMINI_KEY' ? 'أضف مفتاح Gemini من الإعدادات أولاً' : err.message, 'error');
+          }
+        } finally {
+          wrap.classList.add('hidden');
+          cancelBtn.classList.add('hidden');
+          this.ocrAbortController = null;
+        }
+      },
+
+      async deleteDoc(id) {
+        await StorageService.remove('documents', id);
+        await StorageService.removeBlob(id);
+        AppState.data.documents = AppState.data.documents.filter(d => d.id !== id);
+        this.renderLibrary();
+        this.updateContextBudget();
+        this.toast('تم حذف المستند', 'info');
+      },
+
+      previewDoc(id) {
+        const doc = AppState.data.documents.find(d => d.id === id);
+        if (!doc) return;
+        document.getElementById('previewTitle').textContent = doc.title;
+        document.getElementById('previewContent').textContent = doc.text;
+        document.getElementById('docPreviewModal').classList.remove('hidden');
+      },
+
+      renderAll() {
+        this.renderLibrary();
+        this.renderArchive();
+        this.updateContextBudget();
+        this.syncStudioModels();
+      },
+
+      renderLibrary() {
+        const grid = document.getElementById('libraryDocsGrid');
+        const docs = AppState.data.documents;
+        if (!docs.length) {
+          grid.innerHTML = `<div class="md:col-span-2 text-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 text-sm">المكتبة فارغة. ارفع ملفاً أو اضغط على <strong>"تحميل 3 مقدمات أكاديمية للتجربة"</strong>.</div>`;
+          return;
+        }
+        const badge = (t) => t === 'PDF' ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+          : t === 'Word' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+          : t === 'PPT' ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300'
+          : t === 'صورة' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300'
+          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
+
+        grid.innerHTML = docs.map(d => {
+          const maxP = d.numPages || 1;
+          const defEnd = Math.min(5, maxP);
+          const showOCRPanel = d.isScanned;
+          return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border ${d.selected ? 'border-brand-500' : 'border-slate-200 dark:border-slate-800'} p-3.5 shadow-sm space-y-2.5">
+            <div class="flex items-start gap-3">
+              <input type="checkbox" ${d.selected ? 'checked' : ''} onchange="UI.toggleDoc('${d.id}')" class="mt-1 w-5 h-5 accent-brand-600 shrink-0 cursor-pointer" />
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badge(d.type)}">${d.type}</span>
+                  ${d.isScanned ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">📷 PDF مصور (سكانير)</span>` : ''}
+                  ${d.ocrDone ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">✓ تم OCR</span>` : ''}
+                  <h3 class="text-xs sm:text-sm font-bold truncate">${SecurityUtils.escapeHtml(d.title)}</h3>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">${d.words.toLocaleString('ar-EG')} كلمة • ~${d.tokens.toLocaleString('ar-EG')} توكن ${d.numPages > 1 ? `• ${d.numPages} صفحة` : ''}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                ${d.text ? `<button type="button" onclick="UI.previewDoc('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">معاينة</button>` : ''}
+                ${(!d.isScanned && d.type === 'PDF' && d.hasBlob) ? `<button type="button" onclick="UI.startDocOCR('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-[11px] font-bold">إصلاح النص (قراءة بصرية)</button>` : ''}
+                <button type="button" onclick="UI.deleteDoc('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-[11px] font-bold">حذف</button>
+              </div>
+            </div>
+            ${showOCRPanel ? `
+              <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 space-y-2.5 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-extrabold text-amber-900 dark:text-amber-300">إعدادات القراءة البصرية (Gemini Vision)</span>
+                  ${maxP > 1 ? `
+                    <div class="flex gap-1">
+                      <button type="button" onclick="UI.setOCRRange('${d.id}', 1, ${Math.min(5, maxP)})" class="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-[10px] font-bold">أول 5</button>
+                      <button type="button" onclick="UI.setOCRRange('${d.id}', 1, ${Math.min(10, maxP)})" class="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-[10px] font-bold">أول 10</button>
+                      <button type="button" onclick="UI.setOCRRange('${d.id}', 1, ${maxP})" class="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-[10px] font-bold">الكل (${maxP})</button>
+                    </div>
+                  ` : ''}
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  ${maxP > 1 ? `
+                    <label class="flex items-center gap-1 bg-white dark:bg-slate-900 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                      <span class="text-[11px]">من:</span>
+                      <input id="ocrStart_${d.id}" type="number" min="1" max="${maxP}" value="1" class="w-full bg-transparent text-center font-bold focus:outline-none" />
+                    </label>
+                    <label class="flex items-center gap-1 bg-white dark:bg-slate-900 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                      <span class="text-[11px]">إلى:</span>
+                      <input id="ocrEnd_${d.id}" type="number" min="1" max="${maxP}" value="${defEnd}" class="w-full bg-transparent text-center font-bold focus:outline-none" />
+                    </label>
+                  ` : ''}
+                  <select id="ocrRes_${d.id}" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
+                    <option value="1100">دقة قياسية (1100px)</option>
+                    <option value="1600">دقة عالية (1600px)</option>
+                  </select>
+                  <select id="ocrMode_${d.id}" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
+                    <option value="ocr">استخراج النص وحفظه (OCR)</option>
+                    <option value="direct">تحليل بصري مباشر</option>
+                  </select>
+                </div>
+                <button type="button" onclick="UI.startDocOCR('${d.id}')"
+                  class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition">
+                  بدء القراءة البصرية عبر Gemini Vision
+                </button>
+              </div>
+            ` : ''}
+          </div>`;
+        }).join('');
+      },
+
+      updateContextBudget() {
+        const selected = AppState.data.documents.filter(d => d.selected);
+        const introOnly = document.getElementById('smartIntroOnlyToggle')?.checked;
+        const totalTokens = selected.reduce((sum, d) => sum + (introOnly ? Math.min(d.tokens, 1800) : d.tokens), 0);
+        const maxBudget = 128000;
+        const pct = Math.min(100, Math.round((totalTokens / maxBudget) * 100));
+
+        document.getElementById('libSelectedCount').textContent = selected.length;
+        document.getElementById('libSelectedTokens').textContent = totalTokens.toLocaleString('ar-EG');
+        document.getElementById('ctxDocCount').textContent = selected.length;
+        document.getElementById('ctxTokenLabel').textContent = `${totalTokens.toLocaleString('ar-EG')} / 128,000 توكن`;
+
+        const bar = document.getElementById('ctxBudgetBar');
+        bar.style.width = `${pct}%`;
+        bar.className = `h-full transition-all duration-300 ${pct > 80 ? 'bg-rose-600' : pct > 50 ? 'bg-amber-500' : 'bg-brand-600'}`;
+        document.getElementById('ctxWarningBadge').classList.toggle('hidden', pct <= 75);
+      },
+
+      setStudioMode(mode) {
+        AppState.data.studioMode = mode;
+        const isArena = mode === 'arena';
+        document.getElementById('arenaModelBCard').classList.toggle('hidden', !isArena);
+        const sBtn = document.getElementById('modeSingleBtn');
+        const aBtn = document.getElementById('modeArenaBtn');
+        const act = 'py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow-sm text-brand-700 dark:text-brand-300 transition';
+        const ina = 'py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 transition';
+        sBtn.className = isArena ? ina : act;
+        aBtn.className = isArena ? act : ina;
+      },
+
+      syncStudioModels() {
+        const p = document.getElementById('studioProviderA').value;
+        document.getElementById('studioModelA').value = p === 'demo' ? 'StudyLab-Demo-v2'
+          : p === 'gemini' ? AppState.data.settings.geminiModel : AppState.data.settings.openrouterModel;
+      },
+
+      applyPreset(key) {
+        if (this.presets[key]) {
+          document.getElementById('studioPrompt').value = this.presets[key];
+          this.toast('تم تطبيق صيغة المهمة', 'info');
+        }
+      },
+
+      async runStudio() {
+        const docs = AppState.data.documents.filter(d => d.selected);
+        if (!docs.length) {
+          this.toast('اختر مستنداً واحداً على الأقل من المكتبة', 'warn');
+          return this.switchTab('library');
+        }
+        const prompt = document.getElementById('studioPrompt').value.trim();
+        if (!prompt) return this.toast('اكتب تعليمات التحليل أولاً', 'warn');
+
+        const isArena = AppState.data.studioMode === 'arena';
+        const introOnly = document.getElementById('smartIntroOnlyToggle').checked;
+        const pA = document.getElementById('studioProviderA').value;
+        const pB = document.getElementById('studioProviderB').value;
+        const mB = document.getElementById('studioModelB').value.trim();
+
+        this.abortController = new AbortController();
+        document.getElementById('btnRunStudio').disabled = true;
+        document.getElementById('btnStopStudio').classList.remove('hidden');
+
+        const grid = document.getElementById('studioOutputGrid');
+        grid.classList.remove('hidden');
+        grid.className = isArena ? 'grid grid-cols-1 lg:grid-cols-2 gap-4' : 'grid grid-cols-1 gap-4';
+
+        document.getElementById('resultCardB').classList.toggle('hidden', !isArena);
+        document.getElementById('pickBtnA').classList.toggle('hidden', !isArena);
+        document.getElementById('outputBodyA').innerHTML = '<p class="text-xs text-slate-400 animate-pulse">جاري البث المباشر...</p>';
+        if (isArena) document.getElementById('outputBodyB').innerHTML = '<p class="text-xs text-slate-400 animate-pulse">جاري البث المباشر...</p>';
+
+        const docNames = docs.map(d => d.title);
+        const directParts = AppState.data.directVisionParts || [];
+        AppState.data.directVisionParts = [];
+        const tasks = [
+          LLMGateway.streamGenerate({
+            provider: pA, model: '', prompt, docs, introOnly, inlineParts: directParts, signal: this.abortController.signal,
+            onChunk: (txt) => { document.getElementById('outputBodyA').innerHTML = SecurityUtils.renderMarkdown(txt); }
+          })
+        ];
+        if (isArena) {
+          tasks.push(LLMGateway.streamGenerate({
+            provider: pB, model: mB, prompt, docs, introOnly, signal: this.abortController.signal,
+            onChunk: (txt) => { document.getElementById('outputBodyB').innerHTML = SecurityUtils.renderMarkdown(txt); }
+          }));
+        }
+
+        const settled = await Promise.allSettled(tasks);
+        AppState.data.activeResults = [null, null];
+
+        settled.forEach((res, idx) => {
+          const suffix = idx === 0 ? 'A' : 'B';
+          if (res.status === 'fulfilled') {
+            AppState.data.activeResults[idx] = { ...res.value, prompt, docNames, createdAt: Date.now() };
+            document.getElementById(`metaModel${suffix}`).textContent = res.value.model;
+            document.getElementById(`latency${suffix}`).textContent = `${res.value.latency}s`;
+          } else if (res.reason?.name !== 'AbortError') {
+            document.getElementById(`outputBody${suffix}`).innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-bold">${SecurityUtils.escapeHtml(res.reason?.message || 'حدث خطأ')}</div>`;
+          }
+        });
+
+        document.getElementById('btnRunStudio').disabled = false;
+        document.getElementById('btnStopStudio').classList.add('hidden');
+        this.abortController = null;
+
+        if (AppState.data.activeResults[0] || AppState.data.activeResults[1]) {
+          this.selectResultForExport(AppState.data.activeResults[0] ? 0 : 1);
+          document.getElementById('studioExportBar').classList.remove('hidden');
+          this.toast('اكتمل التحليل بنجاح');
+        }
+      },
+
+      selectResultForExport(idx) {
+        if (!AppState.data.activeResults[idx]) return;
+        AppState.data.selectedExportIdx = idx;
+        document.getElementById('exportTargetLabel').textContent = idx === 0 ? 'النموذج A' : 'النموذج B';
+        document.getElementById('resultCardA').classList.toggle('border-brand-500', idx === 0);
+        document.getElementById('resultCardB').classList.toggle('border-indigo-500', idx === 1);
+      },
+
+      async exportActive(fmt) {
+        const res = AppState.data.activeResults[AppState.data.selectedExportIdx];
+        if (!res) return this.toast('لا توجد نتيجة للتصدير', 'warn');
+        try {
+          if (fmt === 'docx') await ExportEngine.toDocx(res);
+          else if (fmt === 'xlsx') ExportEngine.toXlsx(res);
+          else if (fmt === 'pptx') await ExportEngine.toPptx(res);
+          this.toast(`تم التصدير إلى ${fmt.toUpperCase()} بنجاح`);
+        } catch (e) {
+          this.toast(`فشل التصدير: ${e.message}`, 'error');
+        }
+      },
+
+      copyActiveMarkdown() {
+        const res = AppState.data.activeResults[AppState.data.selectedExportIdx];
+        if (!res) return;
+        SecurityUtils.copyText(res.text);
+        this.toast('تم نسخ Markdown إلى الحافظة');
+      },
+
+      async saveActiveToArchive() {
+        const res = AppState.data.activeResults[AppState.data.selectedExportIdx];
+        if (!res) return;
+        const item = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), ...res };
+        await StorageService.put('analyses', item);
+        AppState.data.analyses.unshift(item);
+        this.renderArchive();
+        this.toast('تم الحفظ في الأرشيف الأوفلاين');
+      },
+
+      renderArchive() {
+        const list = document.getElementById('archiveList');
+        const q = (document.getElementById('archiveSearchInput').value || '').trim().toLowerCase();
+        const items = AppState.data.analyses.filter(a => !q || (a.text + a.model + (a.docNames || []).join(' ')).toLowerCase().includes(q));
+        document.getElementById('archiveCountPill').textContent = `${items.length} محفوظ`;
+
+        if (!items.length) {
+          list.innerHTML = `<div class="text-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 text-sm">لا توجد تحليلات محفوظة في الأرشيف بعد.</div>`;
+          return;
+        }
+        list.innerHTML = items.map(a => `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2">
+            <div class="flex flex-wrap justify-between gap-2 text-xs">
+              <span class="font-extrabold text-brand-700 dark:text-brand-400 font-mono">${SecurityUtils.escapeHtml(a.model)}</span>
+              <span class="text-slate-500">${new Date(a.createdAt).toLocaleString('ar-EG')}</span>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 truncate"><strong>المصادر:</strong> ${SecurityUtils.escapeHtml((a.docNames || []).join(' • '))}</p>
+            <p class="text-xs text-slate-500 line-clamp-2">${SecurityUtils.escapeHtml((a.text || '').slice(0, 150))}...</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="UI.openArchiveItem('${a.id}')" class="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold">فتح وتصدير</button>
+              <button type="button" onclick="UI.deleteArchiveItem('${a.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-xs font-bold">حذف</button>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      openArchiveItem(id) {
+        const item = AppState.data.analyses.find(a => a.id === id);
+        if (!item) return;
+        this.setStudioMode('single');
+        AppState.data.activeResults = [item, null];
+        AppState.data.selectedExportIdx = 0;
+        document.getElementById('studioOutputGrid').classList.remove('hidden');
+        document.getElementById('studioOutputGrid').className = 'grid grid-cols-1 gap-4';
+        document.getElementById('resultCardB').classList.add('hidden');
+        document.getElementById('metaModelA').textContent = item.model;
+        document.getElementById('latencyA').textContent = item.latency ? `${item.latency}s` : 'أوفلاين';
+        document.getElementById('outputBodyA').innerHTML = SecurityUtils.renderMarkdown(item.text);
+        document.getElementById('studioExportBar').classList.remove('hidden');
+        this.switchTab('studio');
+      },
+
+      async deleteArchiveItem(id) {
+        await StorageService.remove('analyses', id);
+        AppState.data.analyses = AppState.data.analyses.filter(a => a.id !== id);
+        this.renderArchive();
+        this.toast('تم حذف العنصر من الأرشيف', 'info');
+      },
+
+      // الإعدادات والتشخيص
+      syncSettingsForm() {
+        document.getElementById('cfgGeminiKey').value = AppState.data.keys.geminiKey;
+        document.getElementById('cfgGeminiModel').value = AppState.data.settings.geminiModel;
+        document.getElementById('cfgORKey').value = AppState.data.keys.openrouterKey;
+        document.getElementById('cfgORModel').value = AppState.data.settings.openrouterModel;
+        document.getElementById('cfgSessionOnly').checked = AppState.data.settings.sessionOnly;
+
+        const setBadge = (id, hasKey) => {
+          const el = document.getElementById(id);
+          el.textContent = hasKey ? 'مُعدّ' : 'غير مُعدّ';
+          el.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${hasKey ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`;
+        };
+        setBadge('badgeGemini', !!AppState.data.keys.geminiKey);
+        setBadge('badgeOR', !!AppState.data.keys.openrouterKey);
+      },
+
+      async saveSettings() {
+        const sessionOnly = document.getElementById('cfgSessionOnly').checked;
+        const keys = {
+          geminiKey: document.getElementById('cfgGeminiKey').value.trim(),
+          openrouterKey: document.getElementById('cfgORKey').value.trim()
+        };
+        const settings = {
+          id: 'main',
+          geminiModel: document.getElementById('cfgGeminiModel').value,
+          openrouterModel: document.getElementById('cfgORModel').value,
+          sessionOnly
+        };
+        SecurityUtils.saveKeys(keys, sessionOnly);
+        await StorageService.put('settings', settings);
+        AppState.set({ keys, settings });
+        this.syncSettingsForm();
+        this.syncStudioModels();
+        this.toast('تم حفظ الإعدادات بنجاح');
+      },
+
+      wipeKeys() {
+        SecurityUtils.wipeKeys();
+        AppState.data.keys = { geminiKey: '', openrouterKey: '' };
+        this.syncSettingsForm();
+        this.toast('تم مسح جميع مفاتيح API من الجهاز', 'warn');
+      },
+
+      togglePass(id, btn) {
+        const inp = document.getElementById(id);
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'إخفاء' : 'إظهار';
+      },
+
+      async testKey(provider) {
+        await this.saveSettings();
+        this.toast('جاري اختبار الاتصال...', 'info');
+        try {
+          await LLMGateway.streamGenerate({
+            provider, model: '', prompt: 'قل فقط: متصل.', docs: [], introOnly: true,
+            signal: new AbortController().signal, onChunk: () => {}
+          });
+          this.toast(`المفتاح يعمل بنجاح مع ${provider}!`);
+        } catch (e) {
+          this.toast(e.message, 'error');
+        }
+      },
+
+      async refreshORModels() {
+        try {
+          this.toast('جاري جلب نماذج OpenRouter...', 'info');
+          const res = await fetch('https://openrouter.ai/api/v1/models');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          AppState.data.orModels = (data.data || []).map(m => m.id).sort();
+          this.filterORModels();
+          this.toast(`تم جلب ${AppState.data.orModels.length} نموذج`);
+        } catch (e) {
+          this.toast(`فشل الجلب: ${e.message}`, 'error');
+        }
+      },
+
+      filterORModels() {
+        if (!AppState.data.orModels.length) return;
+        const freeOnly = document.getElementById('cfgORFreeOnly').checked;
+        const q = document.getElementById('cfgORSearch').value.trim().toLowerCase();
+        const list = AppState.data.orModels.filter(id => (!freeOnly || id.includes(':free')) && (!q || id.toLowerCase().includes(q)));
+        document.getElementById('cfgORModel').innerHTML = list.slice(0, 200).map(id => `<option value="${SecurityUtils.escapeHtml(id)}">${SecurityUtils.escapeHtml(id)}</option>`).join('') || '<option value="">لا نتائج</option>';
+      },
+
+      exportBackup() {
+        const payload = { version: '2.0', exportedAt: new Date().toISOString(), documents: AppState.data.documents, analyses: AppState.data.analyses };
+        ExportEngine.download(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `StudyLabPro_Backup_${Date.now()}.json`);
+        this.toast('تم تصدير النسخة الاحتياطية (بدون مفاتيح API)');
+      },
+
+      async importBackup(e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          for (const d of (data.documents || [])) { await StorageService.put('documents', d); }
+          for (const a of (data.analyses || [])) { await StorageService.put('analyses', a); }
+          AppState.data.documents = await StorageService.getAll('documents');
+          AppState.data.analyses = await StorageService.getAll('analyses');
+          this.renderAll();
+          this.toast('تم استيراد النسخة الاحتياطية بنجاح');
+        } catch (err) {
+          this.toast(`ملف غير صالح: ${err.message}`, 'error');
+        }
+        e.target.value = '';
+      },
+
+      async runDiagnostics() {
+        const quota = await StorageService.getQuotaInfo();
+        const checks = [
+          { name: 'التخزين (IndexedDB)', ok: !StorageService.usingFallback, detail: quota },
+          { name: 'الشبكة', ok: navigator.onLine, detail: navigator.onLine ? 'متصل' : 'أوفلاين' },
+          { name: 'PDF.js', ok: !!window.pdfjsLib, detail: window.pdfjsLib ? 'جاهز' : 'غير محمل' },
+          { name: 'Mammoth (Word)', ok: !!window.mammoth, detail: window.mammoth ? 'جاهز' : 'غير محمل' },
+          { name: 'JSZip (PPTX)', ok: !!window.JSZip, detail: window.JSZip ? 'جاهز' : 'غير محمل' },
+          { name: 'SheetJS (Excel)', ok: !!window.XLSX, detail: window.XLSX ? 'جاهز' : 'غير محمل' },
+          { name: 'Docx.js', ok: !!window.docx, detail: window.docx ? 'جاهز' : 'غير محمل' },
+          { name: 'PptxGenJS', ok: !!window.PptxGenJS, detail: window.PptxGenJS ? 'جاهز' : 'غير محمل' },
+          { name: 'DOMPurify', ok: !!window.DOMPurify, detail: window.DOMPurify ? 'جاهز' : 'غير محمل' }
+        ];
+        document.getElementById('diagnosticsGrid').innerHTML = checks.map(c => `
+          <div class="p-2.5 rounded-xl border ${c.ok ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20' : 'border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20'}">
+            <p class="font-bold truncate">${c.name}</p>
+            <p class="text-[11px] ${c.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'} truncate">${c.detail}</p>
+          </div>
+        `).join('');
+      }
+    };
+
+    window.addEventListener('load', () => UI.init());
+  </script>
+</body>
+</html>
